@@ -1,0 +1,342 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>眼鏡廠商查詢</title><meta name="robots" content="noindex,nofollow"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Klee+One:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, a counter-side lookup tool
+   IDEA the printed vendor sheet on the shop counter, turned into a quick index card box
+   PICTURE the live result list itself, big code + name, tap-to-call numbers
+   COLOUR white ground, near-black ink, cobalt #1240e0 for codes and links, amber note marks
+   TYPE Noto Sans TC 700 + 400
+   LAYOUT modest title, sticky search bar, result cards in 1–2 columns; phone: single column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0e17);--ink:light-dark(#111522,#e8ebf5);--mut:light-dark(#5a6173,#9aa2b6);--line:light-dark(#e2e6ef,#232a3b);--card:light-dark(#f6f8fd,#121726);--acc:light-dark(#1240e0,#7c9bff);--note:light-dark(#8a4b00,#ffc477);--noteb:light-dark(#fff4e2,#2a2110);--mark:light-dark(#fff07a,#5b5200)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;margin:0;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{padding-top:28px;padding-bottom:8px}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.1;letter-spacing:-.02em;margin:0 0 4px}
+.sub{color:var(--mut);margin:0;font-size:15px}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;padding-block:12px;border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+.sbox{display:flex;gap:8px;align-items:center}
+#q{flex:1;font:inherit;font-size:18px;padding:12px 14px;border:2px solid var(--acc);border-radius:10px;background:var(--bg);color:var(--ink);outline:none}
+#q:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+#clr{font:inherit;padding:12px 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;cursor:pointer;min-height:48px}
+#clr:hover{border-color:var(--acc)}
+.count{color:var(--mut);font-size:14px;margin-top:8px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:12px;padding-block:16px 40px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.code{font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums;font-size:18px}
+.name{font-weight:700;font-size:22px}
+.ids{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:4px}
+.id{display:inline-flex;align-items:baseline;gap:6px}
+.hand{font-size:12px;color:var(--note);background:var(--noteb);border-radius:6px;padding:1px 8px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0 0}
+dt{color:var(--mut);font-size:14px;white-space:nowrap;padding-top:2px}
+dd{margin:0}
+a.tel{color:var(--acc);font-weight:500;text-decoration:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+a.tel:hover{text-decoration:underline}
+.ph{display:flex;flex-direction:column;gap:2px}
+.tl{font-weight:400;color:var(--mut);font-size:14px;white-space:normal}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{font:inherit;font-size:15px;padding:6px 14px;min-height:40px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.chip span{color:var(--mut);font-size:13px}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip[aria-pressed=true] span{color:#fff;opacity:.8}
+.cat{font-size:12px;border-radius:6px;padding:1px 8px;border:1px solid var(--line);color:var(--mut)}
+.nt{margin-top:10px;font-size:14px;color:var(--note);background:var(--noteb);padding:6px 10px;border-radius:8px}
+mark{background:var(--mark);color:inherit;border-radius:2px}
+.empty{text-align:center;color:var(--mut);padding:48px 0;grid-column:1/-1}
+footer{color:var(--mut);font-size:13px;padding-bottom:32px}
+.tbtns{margin-left:auto;display:flex;gap:6px;align-self:center}
+.top .ebtn{font:inherit;font-size:14px;padding:6px 12px;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--mut);cursor:pointer}
+.top .ebtn:hover{border-color:var(--acc);color:var(--acc)}
+.top .cbtn{font:inherit;font-size:14px;font-weight:500;padding:6px 14px;min-height:36px;border-radius:8px;border:1px solid var(--acc);background:var(--bg);color:var(--acc);cursor:pointer;white-space:nowrap;align-self:center}
+.top .cbtn:hover{background:var(--acc);color:#fff}
+dialog{border:none;padding:0;border-radius:16px;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 32px);background:var(--bg);color:var(--ink);box-shadow:0 12px 40px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(10,14,30,.55)}
+.dh{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+.dh h2{font-size:20px;margin:0;flex:1;line-height:1.25}
+#dclose{font:inherit;font-size:18px;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+#dbody{padding:16px;display:grid;gap:18px}
+#dbody.busy{opacity:.5;pointer-events:none}
+.bc{background:#fdfdfb;color:#1a1d26;border-radius:10px;padding:18px 20px 16px 26px;box-shadow:0 1px 2px rgba(0,0,0,.12),0 4px 14px rgba(0,0,0,.08);position:relative;overflow:hidden;min-height:200px}
+.bc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:8px;background:#1240e0}
+.bc-co{font-weight:700;font-size:17px;line-height:1.35}
+.bc-en{font-size:12px;letter-spacing:.04em;color:#6a7080;margin-top:2px}
+.bc-who{margin-top:14px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.bc-p{font-size:24px;font-weight:700;letter-spacing:.04em}
+.bc-t{font-size:14px;color:#4a5060}
+.bc-m{font-size:20px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums}
+.bc a.tel{color:#1240e0}
+.bc-l{list-style:none;margin:12px 0 0;padding:10px 0 0;border-top:1px solid #e3e5ea;font-size:14px;line-height:1.6;display:grid;gap:1px;overflow-wrap:anywhere}
+.bc-hw{margin-top:12px;font-family:"Klee One",cursive;color:#1d3fae;font-size:16px;line-height:1.4;transform:rotate(-1deg);overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.acts button,.ed button,.add{font:inherit;font-size:15px;padding:8px 16px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.acts button:hover,.ed button:hover,.add:hover{border-color:var(--acc)}
+.acts .dang{background:#c62828;border-color:#c62828;color:#fff}
+.warn{color:#c62828;font-weight:500;font-size:15px}
+.add{width:100%;border-style:dashed;color:var(--acc)}
+.ed{display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.edh{font-weight:700;font-size:16px}
+.ed label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.ed input,.ed textarea{font:inherit;font-size:16px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+.ed input:focus,.ed textarea:focus{outline:2px solid var(--acc);outline-offset:0;border-color:var(--acc)}
+.ed .row{display:flex;gap:8px}
+.ed select{font:inherit;font-size:16px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.vdel{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.ed .ghost-dang{color:#c62828;border-color:color-mix(in srgb,#c62828 40%,transparent)}
+.ed .dang{background:#c62828;border-color:#c62828;color:#fff}
+.addv{grid-column:1/-1;min-height:48px}
+.ed .pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.ro{color:var(--mut);font-size:14px;margin:0}
+@media(max-width:600px){.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}.chips::-webkit-scrollbar{display:none}.chip{flex:none}}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#111522;color:#fff;padding:10px 18px;border-radius:999px;font-size:15px;z-index:20;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+
+.tabs{display:flex;gap:4px;margin-top:16px;border-bottom:2px solid var(--line)}
+.tabs button{font:inherit;font-size:18px;font-weight:700;padding:10px 20px;min-height:48px;border:0;border-bottom:4px solid transparent;margin-bottom:-2px;background:none;color:var(--mut);cursor:pointer}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{color:var(--acc);border-bottom-color:var(--acc)}
+.tabs button:focus-visible,.other:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.key{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:baseline;margin-top:12px}
+.key dt{padding:0}
+.key .ab{font-size:30px;line-height:1.2;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.key .ad{font-size:19px;line-height:1.45;font-weight:700}
+.key .zip{font-weight:400;font-size:15px;color:var(--mut)}
+.more{font-size:14px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);gap:2px 12px}
+.more dt{font-size:13px;padding-top:1px}
+.other{font:inherit;color:var(--acc);background:none;border:0;padding:4px 0;min-height:32px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;margin-left:12px}
+</style>
+
+<header class="wrap">
+  <h1>眼鏡廠商查詢</h1>
+  <p class="sub" id="sub">鏡架、鏡片、隱形、藥水廠商聯絡電話（2025/11/6 版），加上名片簿裡的焊接、機器和零件、水電與其他聯絡人</p>
+  <div class="tabs" role="tablist" aria-label="資料種類"><button type="button" role="tab" id="tab-v" data-v="v">廠商</button><button type="button" role="tab" id="tab-b" data-v="b">分公司</button></div>
+</header>
+<div class="bar"><div class="wrap">
+  <div class="sbox">
+    <input id="q" type="search" placeholder="輸入代號或廠商名稱，例如 0807、嬌生" autocomplete="off" aria-label="搜尋廠商">
+    <button id="clr" type="button">清除</button>
+  </div>
+  <div class="chips" id="chips" role="group" aria-label="分類"></div>
+  <div class="count" id="cnt"></div>
+</div></div>
+<main class="wrap"><div id="list"></div></main>
+<dialog id="dlg" aria-labelledby="dtitle"><div class="dh"><h2 id="dtitle"></h2><button type="button" id="dclose" aria-label="關閉">✕</button></div><div id="dbody"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<footer class="wrap" id="foot">也可以搜尋電話、地址、區域（如「內湖」）或「訂貨專線」「業務」「退件」。標示「手寫」的資料是從紙本手寫字辨識，請以實際撥打為準。點右上角「名片」可看重製的名片。這個網頁只能查詢；要新增或修改資料，請到 Claude 裡的「眼鏡廠商查詢」頁面改，改完再重新上傳到 GitHub。</footer>
+
+<script>
+{
+const CATS=["全部","鏡架","鏡片","隱形","藥水","焊接","機器和零件","水電","其他"];
+const REGS=["全部","北市","北區","中區","南區"];
+let B=[],bLoaded=false,reg="全部",view="v";
+let D=[],CARDS=[],art=null,canSave=false,cat="全部",dlgMode=null,openId=null,mode=null,loaded=false;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const digits=s=>String(s??"").replace(/\D/g,"");
+const hl=(s,q)=>{s=String(s??"");if(!q)return esc(s);const i=s.toLowerCase().indexOf(q.toLowerCase());if(i<0)return esc(s);return esc(s.slice(0,i))+"<mark>"+esc(s.slice(i,i+q.length))+"</mark>"+esc(s.slice(i+q.length))};
+const telLink=(t,q)=>{const [num,ext]=t.n.split("#");const unsure=num.includes("?");const label=hl(num,q)+(ext?" 分機 "+esc(ext):"")+(t.l?` <span class="tl">${hl(t.l,q)}</span>`:"");return unsure?`<span class="tel">${label}</span>`:`<a class="tel" href="tel:${digits(num)}${ext?","+digits(ext):""}">${label}</a>`};
+const prep=r=>{r.codes=r.ids.map(i=>i.code).filter(Boolean);r.cats=[...new Set(r.ids.map(i=>i.cat))];r.keys=[...r.codes,...r.name.split(" / ").map(x=>x.trim())];return r};
+const byId=id=>D.find(r=>r.id===id);
+const cardsOf=r=>CARDS.filter(c=>r.keys.includes(c.v));
+const cardTxt=r=>cardsOf(r).map(c=>[c.co,c.en,c.p,c.t,c.m,c.hw,...c.l].join(" ")).join(" ");
+const clean=r=>({id:r.id,ids:r.ids,name:r.name,tels:r.tels,fax:r.fax,addrs:r.addrs,note:r.note,hand:r.hand});
+
+const chips=document.getElementById("chips");
+const drawChips=()=>{if(view==="b"){chips.innerHTML=REGS.map(c=>`<button type="button" class="chip" aria-pressed="${c===reg}" data-c="${c}">${c} <span>${c==="全部"?B.length:B.filter(r=>r.reg===c).length}</span></button>`).join("");return}
+  chips.innerHTML=CATS.map(c=>`<button type="button" class="chip" aria-pressed="${c===cat}" data-c="${c}">${c} <span>${c==="全部"?D.length:D.filter(r=>r.cats.includes(c)).length}</span></button>`).join("")};
+chips.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(view==="b")reg=b.dataset.c;else cat=b.dataset.c;drawChips();render()});
+const list=document.getElementById("list"),cnt=document.getElementById("cnt"),q=document.getElementById("q");
+const findV=raw=>{const qd=digits(raw);const isNum=qd&&qd===raw.replace(/[-\s()#]/g,"");
+  return D.filter(r=>{
+    if(!raw)return true;
+    const txt=(r.codes.join(" ")+" "+r.name+" "+r.addrs.map(a=>a[1]).join(" ")+" "+r.note+" "+r.tels.map(t=>t.l).join(" ")+" "+cardTxt(r)).toLowerCase();
+    if(txt.includes(raw.toLowerCase()))return true;
+    if(isNum){
+      if(r.codes.some(c=>c.includes(qd)||String(+c)===qd))return true;
+      if(qd.length>=3&&[...r.tels.map(t=>t.n),r.fax,...cardsOf(r).flatMap(c=>[c.m,...c.l])].some(t=>digits(t).includes(qd)))return true;
+    }
+    return false})};
+/* branches: every word must match; best match (code, then name, then manager) comes first */
+const norm=s=>String(s??"").toLowerCase().replace(/臺/g,"台");
+const scoreB=(r,w)=>{const c=norm(r.code),n=norm(r.name),m=norm(r.mgr),d=digits(w),num=d&&d===w.replace(/[-()#]/g,"");
+  if(c&&(c===w||c.replace(/^0+/,"")===w.replace(/^0+/,"")&&w.replace(/^0+/,"")))return 9;
+  if(n===w||m===w)return 8;
+  if(c.includes(w))return 7;
+  if(n.startsWith(w))return 6;
+  if(n.includes(w)||m.includes(w))return 5;
+  if(num&&d.length>=3&&[r.tel,r.mob,r.fax,r.ab].some(t=>digits(t).includes(d)))return 4;
+  if([r.sub,r.reg,r.grp,r.addr,r.zip,r.note].some(t=>norm(t).includes(w)))return 2;
+  return 0};
+const findB=raw=>{const t=norm(raw);const d=digits(t);const ws=!t?[]:d&&d===t.replace(/[-\s()#]/g,"")?[t.replace(/\s/g,"")]:t.split(/\s+/);
+  return B.map((r,i)=>{const sc=ws.map(w=>scoreB(r,w));return{r,i,s:sc.some(x=>!x)?0:1+sc.reduce((a,b)=>a+b,0)}}).filter(x=>x.s).sort((a,b)=>b.s-a.s||a.i-b.i).map(x=>x.r)};
+const hrs=h=>{const m=String(h||"").match(/^(\d\d)(\d\d)-(\d\d)(\d\d)$/);return m?`${m[1]}:${m[2]}–${m[3]}:${m[4]}`:h||""};
+const other=(n,to)=>n?`<button type="button" class="other" data-to="${to}">${to==="b"?"分公司":"廠商"}分頁也有 ${n} 筆</button>`:"";
+const telB=(n,q)=>`<a class="tel" href="tel:${digits(n)}">${hl(n,q)}</a>`;
+const renderB=()=>{
+  if(!bLoaded){cnt.textContent="載入中…";list.innerHTML="";return}
+  const raw=q.value.trim();const hits=findB(raw).filter(r=>reg==="全部"||r.reg===reg);
+  cnt.innerHTML=(raw||reg!=="全部"?`找到 ${hits.length} 筆`:`共 ${B.length} 筆分公司資料`)+(raw&&loaded?other(findV(raw).length,"v"):"");
+  list.innerHTML=(hits.length?hits.map(r=>`<article class="c">
+    <div class="top">${r.code?`<span class="code">${hl(r.code,raw)}</span>`:""}<span class="name">${hl(r.name,raw)}</span>${r.hand?'<span class="hand">手寫</span>':""}<span class="tbtns">${canSave?`<button type="button" class="ebtn" data-bedit="${esc(r.id)}" aria-label="編輯 ${esc(r.name)}">編輯</button>`:""}</span></div>
+    <div class="ids">${[r.reg,r.sub,r.grp].filter(Boolean).map(x=>`<span class="cat">${hl(x,raw)}</span>`).join("")}</div>
+    ${r.ab||r.addr?`<dl class="key">
+      ${r.ab?`<dt>簡撥</dt><dd class="ab">${hl(r.ab,raw)}</dd>`:""}
+      ${r.addr?`<dt>地址</dt><dd class="ad">${hl(r.addr,raw)}${r.zip?` <span class="zip">${esc(r.zip)}</span>`:""}</dd>`:""}
+    </dl>`:""}
+    <dl class="more">
+      ${r.tel?`<dt>電話</dt><dd>${telB(r.tel,raw)}</dd>`:""}
+      ${r.mgr?`<dt>經理人</dt><dd>${hl(r.mgr,raw)}</dd>`:""}
+      ${r.mob?`<dt>手機</dt><dd>${telB(r.mob,raw)}</dd>`:""}
+      ${r.fax?`<dt>傳真</dt><dd>${hl(r.fax,raw)}</dd>`:""}
+      ${r.hrs?`<dt>營業時間</dt><dd>${esc(hrs(r.hrs))}</dd>`:""}
+    </dl>
+    ${r.note?`<div class="nt">${esc(r.note)}</div>`:""}
+  </article>`).join(""):`<div class="empty">找不到「${esc(raw)}」，試試其他關鍵字或切換區域</div>`)
+  +(canSave?`<button type="button" class="add addv" data-addb="1">＋ 新增分公司</button>`:"");
+};
+const TXT={v:[document.getElementById("sub").textContent,document.getElementById("foot").textContent,q.placeholder,"搜尋廠商"],
+  b:["寶島眼鏡各門市的電話、簡撥、經理人和地址（2024/05/22 製表）","可以搜尋店名、門市代號、經理人名字、電話、簡撥、地址或小區（如「內湖區」），用空格隔開可同時找兩個條件，例如「台中 中山路」。橘色說明是照片上被截斷、手寫或需要核對的地方。這個網頁只能查詢；要修改請到 Claude 裡的「眼鏡廠商查詢」頁面改，改完再重新上傳到 GitHub。","輸入店名、店代號或經理人名字","搜尋分公司"]};
+const setView=(v,push)=>{view=v;const t=TXT[v];document.getElementById("sub").textContent=t[0];document.getElementById("foot").textContent=t[1];q.placeholder=t[2];q.setAttribute("aria-label",t[3]);
+  for(const b of document.querySelectorAll(".tabs button"))b.setAttribute("aria-selected",b.dataset.v===v);
+  try{localStorage.setItem("vendor-view",v)}catch(e){}
+  if(push)try{history.replaceState(null,"",v==="b"?"#branches":"#vendors")}catch(e){}
+  drawChips();render()};
+const startView=()=>{if(location.hash==="#branches")return"b";if(location.hash==="#vendors")return"v";try{return localStorage.getItem("vendor-view")==="b"?"b":"v"}catch(e){return"v"}};
+document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setView(b.dataset.v,true)});
+cnt.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;reg=cat="全部";setView(b.dataset.to,true)});
+addEventListener("hashchange",()=>setView(startView()));
+const render=()=>{
+  if(view==="b"){renderB();return}
+  if(!loaded){cnt.textContent="載入中…";return}
+  const raw=q.value.trim();const hits=findV(raw).filter(r=>cat==="全部"||r.cats.includes(cat));
+  cnt.innerHTML=(raw||cat!=="全部"?`找到 ${hits.length} 筆`:`共 ${D.length} 筆廠商資料`)+(raw&&bLoaded?other(findB(raw).length,"b"):"");
+  list.innerHTML=(hits.length?hits.map(r=>{const n=cardsOf(r).length;return `<article class="c">
+    <div class="top"><span class="name">${hl(r.name,raw)}</span>${r.hand?'<span class="hand">手寫</span>':""}<span class="tbtns">${n?`<button type="button" class="cbtn" data-card="${esc(r.id)}">名片${n>1?" "+n:""}</button>`:""}${canSave?`<button type="button" class="ebtn" data-edit="${esc(r.id)}" aria-label="編輯 ${esc(r.name)}">編輯</button>`:""}</span></div>
+    <div class="ids">${r.ids.map(i=>`<span class="id"><span class="code">${i.code?hl(i.code,raw):"無代號"}</span><span class="cat">${esc(i.cat)}</span></span>`).join("")}</div>
+    <dl>
+      ${r.tels.length?`<dt>電話</dt><dd class="ph">${r.tels.map(t=>telLink(t,raw)).join("")}</dd>`:""}
+      ${r.fax?`<dt>傳真</dt><dd>${esc(r.fax)}</dd>`:""}
+      ${r.addrs.map(a=>`<dt>地址</dt><dd>${a[0]?esc(a[0])+" ":""}${hl(a[1],raw)}</dd>`).join("")}
+    </dl>
+    ${r.note?`<div class="nt">${esc(r.note)}</div>`:""}
+  </article>`}).join(""):`<div class="empty">找不到「${esc(raw)}」，試試其他關鍵字或切換分類</div>`)
+  +(canSave?`<button type="button" class="add addv" data-addv="1">＋ 新增廠商</button>`:"");
+};
+q.addEventListener("input",render);
+document.getElementById("clr").addEventListener("click",()=>{q.value="";render();q.focus()});
+
+/* ---------- dialog: business cards + vendor editor ---------- */
+const dlg=document.getElementById("dlg"),dbody=document.getElementById("dbody"),dtitle=document.getElementById("dtitle"),toast=document.getElementById("toast");
+const PHONE=/(0\d{1,4}[-\s]?\d{2,4}[-\s]?\d{3,4}(?:[-~]\d+)?(?:\s?(?:#|分機\s?)\d+)?)/g;
+const linkify=s=>esc(s).replace(PHONE,m=>{const[n,x]=m.split(/#|分機/);const d=digits(n.split("~")[0]);return d.length>=8?`<a class="tel" href="tel:${d}${x?","+digits(x):""}">${m}</a>`:m});
+const say=t=>{toast.textContent=t;toast.hidden=false;clearTimeout(say.t);say.t=setTimeout(()=>toast.hidden=true,3200)};
+const cardHTML=c=>`<div class="bc">
+  <div class="bc-co">${esc(c.co)}</div>${c.en?`<div class="bc-en">${esc(c.en)}</div>`:""}
+  ${c.p||c.t?`<div class="bc-who"><span class="bc-p">${esc(c.p)}</span>${c.t?`<span class="bc-t">${esc(c.t)}</span>`:""}</div>`:""}
+  ${c.m?`<div class="bc-m">${linkify(c.m)}</div>`:""}
+  ${c.l.length?`<ul class="bc-l">${c.l.map(x=>`<li>${linkify(x)}</li>`).join("")}</ul>`:""}
+  ${c.hw?`<div class="bc-hw">${linkify(c.hw)}</div>`:""}
+</div>`;
+const F=[["co","公司"],["en","品牌／英文"],["p","姓名"],["t","職稱"],["m","手機"]];
+const formHTML=(c,label)=>`<form class="ed" data-kind="card" data-id="${esc(c.id||"")}">
+  <div class="edh">${label}</div>
+  ${F.map(([k,l])=>`<label>${l}<input name="${k}" value="${esc(c[k]||"")}" ${k==="m"?'inputmode="tel"':""}></label>`).join("")}
+  <label>其他資訊（一行一項：電話、傳真、地址、Email…）<textarea name="l" rows="5">${esc((c.l||[]).join("\n"))}</textarea></label>
+  <label>手寫備註<input name="hw" value="${esc(c.hw||"")}"></label>
+  <div class="row"><button type="submit" class="pri">儲存</button><button type="button" data-a="cancel">取消</button></div>
+</form>`;
+const vformHTML=r=>`<form class="ed" data-kind="vendor" data-id="${esc(r.id||"")}">
+  <label>廠商名稱<input name="name" value="${esc(r.name||"")}" required></label>
+  <label>分類<select name="cat">${CATS.slice(1).map(c=>`<option ${c===(r.ids?.[0]?.cat||"其他")?"selected":""}>${c}</option>`).join("")}</select></label>
+  <label>代號（可空白；多個用逗號分開）<input name="codes" value="${esc((r.codes||[]).join(", "))}" inputmode="numeric"></label>
+  <label>電話（一行一支，號碼後面可加說明，例如「0912-345678 王先生」）<textarea name="tels" rows="4">${esc((r.tels||[]).map(t=>t.n+(t.l?" "+t.l:"")).join("\n"))}</textarea></label>
+  <label>傳真<input name="fax" value="${esc(r.fax||"")}"></label>
+  <label>地址（一行一個，可在前面加郵遞區號）<textarea name="addrs" rows="2">${esc((r.addrs||[]).map(a=>(a[0]?a[0]+" ":"")+a[1]).join("\n"))}</textarea></label>
+  <label>備註<input name="note" value="${esc(r.note||"")}"></label>
+  <div class="row"><button type="submit" class="pri">儲存</button><button type="button" data-a="close">取消</button></div>
+  ${r.id?`<div class="vdel">${mode==="vdel"?`<span class="warn">確定移除「${esc(r.name)}」？</span><button type="button" class="dang" data-a="vdel-yes">移除</button><button type="button" data-a="vdel-no">取消</button>`:`<button type="button" class="ghost-dang" data-a="vdel">移除這家廠商</button>`}</div>`:""}
+</form>`;
+const BF=[["name","店名（或聯絡人姓名）"],["code","門市代號"],["tel","電話"],["ab","簡撥"],["mgr","經理人"],["mob","手機"],["zip","郵遞區號"],["addr","地址"],["fax","傳真"],["sub","小區"],["grp","群組"],["hrs","營業時間（例如 1030-2100）"],["note","備註"]];
+const bformHTML=r=>`<form class="ed" data-kind="branch" data-id="${esc(r.id||"")}">
+  <label>區域<select name="reg">${REGS.slice(1).map(c=>`<option ${c===(r.reg||(reg==="全部"?"北市":reg))?"selected":""}>${c}</option>`).join("")}</select></label>
+  ${BF.map(([k,l])=>`<label>${l}<input name="${k}" value="${esc(r[k]||"")}" ${k==="name"?"required":["tel","mob","fax"].includes(k)?'inputmode="tel"':""}></label>`).join("")}
+  <div class="row"><button type="submit" class="pri">儲存</button><button type="button" data-a="close">取消</button></div>
+  ${r.id?`<div class="vdel">${mode==="bdel"?`<span class="warn">確定移除「${esc(r.name)}」？</span><button type="button" class="dang" data-a="bdel-yes">移除</button><button type="button" data-a="bdel-no">取消</button>`:`<button type="button" class="ghost-dang" data-a="bdel">移除這筆資料</button>`}</div>`:""}
+</form>`;
+const drawDlg=()=>{
+  if(dlgMode==="branch"){dtitle.textContent=openId?"編輯分公司":"新增分公司";dbody.innerHTML=bformHTML(B.find(r=>r.id===openId)||{});return}
+  if(dlgMode==="vendor"){const r=openId?byId(openId):{};dtitle.textContent=openId?"編輯廠商":"新增廠商";dbody.innerHTML=vformHTML(r||{});return}
+  const r=byId(openId);if(!r)return;const cs=cardsOf(r);dtitle.textContent=r.name;
+  dbody.innerHTML=cs.map(c=>{
+    if(mode&&mode.id===c.id&&mode.kind==="edit")return formHTML(c,"編輯名片");
+    if(mode&&mode.id===c.id&&mode.kind==="swap")return formHTML({id:c.id,co:c.co,en:c.en,l:[]},"更換成新名片（舊的會被取代）");
+    return `<div class="slot">${cardHTML(c)}${canSave?`<div class="acts" data-id="${esc(c.id)}">${mode&&mode.id===c.id&&mode.kind==="del"?`<span class="warn">確定移除這張名片？</span><button type="button" class="dang" data-a="del-yes">移除</button><button type="button" data-a="cancel">取消</button>`:`<button type="button" data-a="edit">編輯</button><button type="button" data-a="swap">更換</button><button type="button" data-a="del">移除</button>`}</div>`:""}</div>`}).join("")
+  +(mode&&mode.kind==="add"?formHTML({co:cs[0]?.co||r.name,l:[]},"新增名片"):canSave?`<button type="button" class="add" data-a="add">＋ 新增名片</button>`:`<p class="ro">這個檢視只能看，不能修改。</p>`);
+};
+const openDlg=(kind,id)=>{dlgMode=kind;openId=id;mode=null;drawDlg();if(!dlg.open)dlg.showModal();dbody.scrollTop=0};
+list.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.card)openDlg("cards",b.dataset.card);
+  else if(b.dataset.edit){openDlg("vendor",b.dataset.edit);dbody.querySelector("input")?.focus()}
+  else if(b.dataset.bedit)openDlg("branch",b.dataset.bedit);
+  else if(b.dataset.addb){openDlg("branch",null);dbody.querySelector("input")?.focus()}
+  else if(b.dataset.addv){openDlg("vendor",null);dbody.querySelector("input")?.focus()}});
+document.getElementById("dclose").addEventListener("click",()=>dlg.close());
+dlg.addEventListener("click",e=>{if(e.target===dlg){dlg.close();return}
+  const b=e.target.closest("button[data-a]");if(!b)return;const a=b.dataset.a;const id=b.closest("[data-id]")?.dataset.id;
+  if(a==="close"){dlg.close();return}
+  if(a==="bdel"||a==="bdel-no"){mode=a==="bdel"?"bdel":null;drawDlg();return}
+  if(a==="bdel-yes"){const r=B.find(x=>x.id===openId),next=B.filter(x=>x.id!==openId);save("branches.json",next,`已移除「${r.name}」`,()=>{B=next;dlg.close()});return}
+  if(a==="vdel"||a==="vdel-no"){mode=a==="vdel"?"vdel":null;drawDlg();return}
+  if(a==="vdel-yes"){const r=byId(openId);save("vendors.json",D.filter(x=>x.id!==openId).map(clean),`已移除「${r.name}」`,()=>{D=D.filter(x=>x.id!==openId);dlg.close()});return}
+  if(a==="cancel")mode=null;
+  else if(a==="edit"||a==="swap"||a==="del")mode={kind:a,id};
+  else if(a==="add")mode={kind:"add"};
+  else if(a==="del-yes"){const next=CARDS.filter(c=>c.id!==id);save("cards.json",next,"已移除名片",()=>{CARDS=next;mode=null});return}
+  drawDlg();dbody.querySelector("input")?.focus()});
+const splitTel=line=>{const m=line.match(/^([()\d\s#~+\-?]+?)(?:\s+(.*))?$/);return m?{n:m[1].trim().replace(/\s+/g,""),l:(m[2]||"").trim()}:{n:line,l:""}};
+dlg.addEventListener("submit",e=>{e.preventDefault();const f=e.target;const v=k=>(f.elements[k]?.value||"").trim();const lines=k=>v(k).split("\n").map(x=>x.trim()).filter(Boolean);
+  if(f.dataset.kind==="branch"){
+    const old=B.find(x=>x.id===f.dataset.id);const rec={...(old||{hand:false}),id:old?old.id:"b"+Date.now().toString(36),reg:v("reg")};for(const[k]of BF)rec[k]=v(k);
+    if(!rec.name){say("請填店名");return}
+    const next=old?B.map(x=>x.id===rec.id?rec:x):[...B,rec];
+    save("branches.json",next,old?"已儲存分公司資料":"已新增分公司",()=>{B=next;dlg.close()});return}
+  if(f.dataset.kind==="vendor"){
+    const name=v("name");if(!name){say("請填廠商名稱");return}
+    const old=f.dataset.id?byId(f.dataset.id):null;const ct=v("cat");const codes=v("codes").split(/[,，、\s]+/).filter(Boolean);
+    let ids=codes.length?codes.map(code=>({code,cat:(old?.ids.find(i=>i.code===code)?.cat)||ct})):[{code:"",cat:ct}];
+    if(old&&old.ids[0]&&ids[0])ids[0].cat=ct;
+    const rec={id:old?old.id:"v"+Date.now().toString(36),ids,name,tels:lines("tels").map(splitTel),fax:v("fax"),addrs:lines("addrs").map(a=>{const m=a.match(/^(\d{3,6})\s+(.+)$/);return m?[m[1],m[2]]:["",a]}),note:v("note"),hand:old?old.hand:false};
+    const next=old?D.map(x=>x.id===rec.id?rec:x):[...D,rec];
+    save("vendors.json",next.map(clean),old?"已儲存廠商資料":"已新增廠商",()=>{D=next.map(x=>x.id===rec.id?prep(rec):x);dlg.close()});return}
+  const c={co:v("co"),en:v("en"),p:v("p"),t:v("t"),m:v("m"),l:lines("l"),hw:v("hw")};
+  if(!c.co&&!c.p&&!c.m){say("至少填公司、姓名或手機其中一項");return}
+  const r=byId(openId);let next;
+  if(mode.kind==="add"){c.id="c"+Date.now().toString(36);c.v=r.codes[0]||r.keys[0];next=[...CARDS,c]}
+  else next=CARDS.map(x=>x.id===f.dataset.id?{...x,...c}:x);
+  save("cards.json",next,mode.kind==="add"?"已新增名片":mode.kind==="swap"?"已更換名片":"已儲存",()=>{CARDS=next;mode=null})});
+let busy=false;
+const save=async(file,data,msg,apply)=>{if(busy)return;
+  if(!art){say("這個檢視無法儲存");return}
+  busy=true;dbody.classList.add("busy");
+  try{await art.publish({[file]:{content:JSON.stringify(data),contentType:"application/json"}});apply();say(msg)}
+  catch(err){const k=err&&err.code;
+    if(k==="conflict")say("剛好有人更新了資料，頁面會重新載入");
+    else if(["not_writer","not_granted","consent_required","capability_disabled","capability_removed","not_declared"].includes(k)){canSave=false;mode=null;say("這個檢視只能看，不能修改")}
+    else if(k==="rate_limited")say("儲存太頻繁，請稍等再試");
+    else say("儲存失敗，請再試一次")}
+  busy=false;dbody.classList.remove("busy");if(dlg.open)drawDlg();drawChips();render()};
+
+const getJ=u=>fetch(u,{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
+setView(startView());
+getJ("branches.json").then(b=>{if(!Array.isArray(b)){if(view==="b")cnt.textContent="資料載入失敗，請重新整理頁面";return}B=b;bLoaded=true;drawChips();render()});
+Promise.all([getJ("vendors.json"),getJ("cards.json")]).then(([v,c])=>{
+  if(!Array.isArray(v)){if(view==="v")cnt.textContent="資料載入失敗，請重新整理頁面";return}
+  D=v.map(prep);CARDS=Array.isArray(c)?c:[];loaded=true;drawChips();render()});
+(async()=>{try{art=await window.claude?.use?.("artifact")}catch(e){art=null}if(!art){canSave=false;render();if(dlg.open)drawDlg()}})();
+}
+</script>
+
+</body></html>
