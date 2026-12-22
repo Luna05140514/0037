@@ -95,11 +95,25 @@ dialog::backdrop{background:rgba(10,14,30,.55)}
 @media(max-width:600px){.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}.chips::-webkit-scrollbar{display:none}.chip{flex:none}}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#111522;color:#fff;padding:10px 18px;border-radius:999px;font-size:15px;z-index:20;box-shadow:0 4px 16px rgba(0,0,0,.25)}
 
+.tabs{display:flex;gap:4px;margin-top:16px;border-bottom:2px solid var(--line)}
+.tabs button{font:inherit;font-size:18px;font-weight:700;padding:10px 20px;min-height:48px;border:0;border-bottom:4px solid transparent;margin-bottom:-2px;background:none;color:var(--mut);cursor:pointer}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{color:var(--acc);border-bottom-color:var(--acc)}
+.tabs button:focus-visible,.other:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.key{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:baseline;margin-top:12px}
+.key dt{padding:0}
+.key .ab{font-size:30px;line-height:1.2;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.key .ad{font-size:19px;line-height:1.45;font-weight:700}
+.key .zip{font-weight:400;font-size:15px;color:var(--mut)}
+.more{font-size:14px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);gap:2px 12px}
+.more dt{font-size:13px;padding-top:1px}
+.other{font:inherit;color:var(--acc);background:none;border:0;padding:4px 0;min-height:32px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;margin-left:12px}
 </style>
 
 <header class="wrap">
   <h1>眼鏡廠商查詢</h1>
-  <p class="sub">鏡架、鏡片、隱形、藥水廠商聯絡電話（2025/11/6 版），加上名片簿裡的焊接、機器和零件、水電與其他聯絡人</p>
+  <p class="sub" id="sub">鏡架、鏡片、隱形、藥水廠商聯絡電話（2025/11/6 版），加上名片簿裡的焊接、機器和零件、水電與其他聯絡人</p>
+  <div class="tabs" role="tablist" aria-label="資料種類"><button type="button" role="tab" id="tab-v" data-v="v">廠商</button><button type="button" role="tab" id="tab-b" data-v="b">分公司</button></div>
 </header>
 <div class="bar"><div class="wrap">
   <div class="sbox">
@@ -112,12 +126,14 @@ dialog::backdrop{background:rgba(10,14,30,.55)}
 <main class="wrap"><div id="list"></div></main>
 <dialog id="dlg" aria-labelledby="dtitle"><div class="dh"><h2 id="dtitle"></h2><button type="button" id="dclose" aria-label="關閉">✕</button></div><div id="dbody"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<footer class="wrap">也可以搜尋電話、地址、區域（如「內湖」）或「訂貨專線」「業務」「退件」。標示「手寫」的資料是從紙本手寫字辨識，請以實際撥打為準。點右上角「名片」可看重製的名片。這個網頁只能查詢；要新增或修改資料，請到 Claude 裡的「眼鏡廠商查詢」頁面改，改完再把 vendors.json 和 cards.json 重新上傳到 GitHub。</footer>
+<footer class="wrap" id="foot">也可以搜尋電話、地址、區域（如「內湖」）或「訂貨專線」「業務」「退件」。標示「手寫」的資料是從紙本手寫字辨識，請以實際撥打為準。點右上角「名片」可看重製的名片。這個網頁只能查詢；要新增或修改資料，請到 Claude 裡的「眼鏡廠商查詢」頁面改，改完再重新上傳到 GitHub。</footer>
 
 <script>
 {
 const CATS=["全部","鏡架","鏡片","隱形","藥水","焊接","機器和零件","水電","其他"];
-let D=[],CARDS=[],art=null,canSave=true,cat="全部",dlgMode=null,openId=null,mode=null,loaded=false;
+const REGS=["全部","北市","北區","中區","南區"];
+let B=[],bLoaded=false,reg="全部",view="v";
+let D=[],CARDS=[],art=null,canSave=false,cat="全部",dlgMode=null,openId=null,mode=null,loaded=false;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const digits=s=>String(s??"").replace(/\D/g,"");
 const hl=(s,q)=>{s=String(s??"");if(!q)return esc(s);const i=s.toLowerCase().indexOf(q.toLowerCase());if(i<0)return esc(s);return esc(s.slice(0,i))+"<mark>"+esc(s.slice(i,i+q.length))+"</mark>"+esc(s.slice(i+q.length))};
@@ -129,14 +145,12 @@ const cardTxt=r=>cardsOf(r).map(c=>[c.co,c.en,c.p,c.t,c.m,c.hw,...c.l].join(" ")
 const clean=r=>({id:r.id,ids:r.ids,name:r.name,tels:r.tels,fax:r.fax,addrs:r.addrs,note:r.note,hand:r.hand});
 
 const chips=document.getElementById("chips");
-const drawChips=()=>{chips.innerHTML=CATS.map(c=>`<button type="button" class="chip" aria-pressed="${c===cat}" data-c="${c}">${c} <span>${c==="全部"?D.length:D.filter(r=>r.cats.includes(c)).length}</span></button>`).join("")};
-chips.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;cat=b.dataset.c;drawChips();render()});
+const drawChips=()=>{if(view==="b"){chips.innerHTML=REGS.map(c=>`<button type="button" class="chip" aria-pressed="${c===reg}" data-c="${c}">${c} <span>${c==="全部"?B.length:B.filter(r=>r.reg===c).length}</span></button>`).join("");return}
+  chips.innerHTML=CATS.map(c=>`<button type="button" class="chip" aria-pressed="${c===cat}" data-c="${c}">${c} <span>${c==="全部"?D.length:D.filter(r=>r.cats.includes(c)).length}</span></button>`).join("")};
+chips.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(view==="b")reg=b.dataset.c;else cat=b.dataset.c;drawChips();render()});
 const list=document.getElementById("list"),cnt=document.getElementById("cnt"),q=document.getElementById("q");
-const render=()=>{
-  if(!loaded){cnt.textContent="載入中…";return}
-  const raw=q.value.trim();const qd=digits(raw);const isNum=qd&&qd===raw.replace(/[-\s()#]/g,"");
-  const hits=D.filter(r=>{
-    if(cat!=="全部"&&!r.cats.includes(cat))return false;
+const findV=raw=>{const qd=digits(raw);const isNum=qd&&qd===raw.replace(/[-\s()#]/g,"");
+  return D.filter(r=>{
     if(!raw)return true;
     const txt=(r.codes.join(" ")+" "+r.name+" "+r.addrs.map(a=>a[1]).join(" ")+" "+r.note+" "+r.tels.map(t=>t.l).join(" ")+" "+cardTxt(r)).toLowerCase();
     if(txt.includes(raw.toLowerCase()))return true;
@@ -144,8 +158,61 @@ const render=()=>{
       if(r.codes.some(c=>c.includes(qd)||String(+c)===qd))return true;
       if(qd.length>=3&&[...r.tels.map(t=>t.n),r.fax,...cardsOf(r).flatMap(c=>[c.m,...c.l])].some(t=>digits(t).includes(qd)))return true;
     }
-    return false});
-  cnt.textContent=raw||cat!=="全部"?`找到 ${hits.length} 筆`:`共 ${D.length} 筆廠商資料`;
+    return false})};
+/* branches: every word must match; best match (code, then name, then manager) comes first */
+const norm=s=>String(s??"").toLowerCase().replace(/臺/g,"台");
+const scoreB=(r,w)=>{const c=norm(r.code),n=norm(r.name),m=norm(r.mgr),d=digits(w),num=d&&d===w.replace(/[-()#]/g,"");
+  if(c&&(c===w||c.replace(/^0+/,"")===w.replace(/^0+/,"")&&w.replace(/^0+/,"")))return 9;
+  if(n===w||m===w)return 8;
+  if(c.includes(w))return 7;
+  if(n.startsWith(w))return 6;
+  if(n.includes(w)||m.includes(w))return 5;
+  if(num&&d.length>=3&&[r.tel,r.mob,r.fax,r.ab].some(t=>digits(t).includes(d)))return 4;
+  if([r.sub,r.reg,r.grp,r.addr,r.zip,r.note].some(t=>norm(t).includes(w)))return 2;
+  return 0};
+const findB=raw=>{const t=norm(raw);const d=digits(t);const ws=!t?[]:d&&d===t.replace(/[-\s()#]/g,"")?[t.replace(/\s/g,"")]:t.split(/\s+/);
+  return B.map((r,i)=>{const sc=ws.map(w=>scoreB(r,w));return{r,i,s:sc.some(x=>!x)?0:1+sc.reduce((a,b)=>a+b,0)}}).filter(x=>x.s).sort((a,b)=>b.s-a.s||a.i-b.i).map(x=>x.r)};
+const hrs=h=>{const m=String(h||"").match(/^(\d\d)(\d\d)-(\d\d)(\d\d)$/);return m?`${m[1]}:${m[2]}–${m[3]}:${m[4]}`:h||""};
+const other=(n,to)=>n?`<button type="button" class="other" data-to="${to}">${to==="b"?"分公司":"廠商"}分頁也有 ${n} 筆</button>`:"";
+const telB=(n,q)=>`<a class="tel" href="tel:${digits(n)}">${hl(n,q)}</a>`;
+const renderB=()=>{
+  if(!bLoaded){cnt.textContent="載入中…";list.innerHTML="";return}
+  const raw=q.value.trim();const hits=findB(raw).filter(r=>reg==="全部"||r.reg===reg);
+  cnt.innerHTML=(raw||reg!=="全部"?`找到 ${hits.length} 筆`:`共 ${B.length} 筆分公司資料`)+(raw&&loaded?other(findV(raw).length,"v"):"");
+  list.innerHTML=(hits.length?hits.map(r=>`<article class="c">
+    <div class="top">${r.code?`<span class="code">${hl(r.code,raw)}</span>`:""}<span class="name">${hl(r.name,raw)}</span>${r.hand?'<span class="hand">手寫</span>':""}<span class="tbtns">${canSave?`<button type="button" class="ebtn" data-bedit="${esc(r.id)}" aria-label="編輯 ${esc(r.name)}">編輯</button>`:""}</span></div>
+    <div class="ids">${[r.reg,r.sub,r.grp].filter(Boolean).map(x=>`<span class="cat">${hl(x,raw)}</span>`).join("")}</div>
+    ${r.ab||r.addr?`<dl class="key">
+      ${r.ab?`<dt>簡撥</dt><dd class="ab">${hl(r.ab,raw)}</dd>`:""}
+      ${r.addr?`<dt>地址</dt><dd class="ad">${hl(r.addr,raw)}${r.zip?` <span class="zip">${esc(r.zip)}</span>`:""}</dd>`:""}
+    </dl>`:""}
+    <dl class="more">
+      ${r.tel?`<dt>電話</dt><dd>${telB(r.tel,raw)}</dd>`:""}
+      ${r.mgr?`<dt>經理人</dt><dd>${hl(r.mgr,raw)}</dd>`:""}
+      ${r.mob?`<dt>手機</dt><dd>${telB(r.mob,raw)}</dd>`:""}
+      ${r.fax?`<dt>傳真</dt><dd>${hl(r.fax,raw)}</dd>`:""}
+      ${r.hrs?`<dt>營業時間</dt><dd>${esc(hrs(r.hrs))}</dd>`:""}
+    </dl>
+    ${r.note?`<div class="nt">${esc(r.note)}</div>`:""}
+  </article>`).join(""):`<div class="empty">找不到「${esc(raw)}」，試試其他關鍵字或切換區域</div>`)
+  +(canSave?`<button type="button" class="add addv" data-addb="1">＋ 新增分公司</button>`:"");
+};
+const TXT={v:[document.getElementById("sub").textContent,document.getElementById("foot").textContent,q.placeholder,"搜尋廠商"],
+  b:["寶島眼鏡各門市的電話、簡撥、經理人和地址（2024/05/22 製表）","可以搜尋店名、門市代號、經理人名字、電話、簡撥、地址或小區（如「內湖區」），用空格隔開可同時找兩個條件，例如「台中 中山路」。橘色說明是照片上被截斷、手寫或需要核對的地方。這個網頁只能查詢；要修改請到 Claude 裡的「眼鏡廠商查詢」頁面改，改完再重新上傳到 GitHub。","輸入店名、店代號或經理人名字","搜尋分公司"]};
+const setView=(v,push)=>{view=v;const t=TXT[v];document.getElementById("sub").textContent=t[0];document.getElementById("foot").textContent=t[1];q.placeholder=t[2];q.setAttribute("aria-label",t[3]);
+  for(const b of document.querySelectorAll(".tabs button"))b.setAttribute("aria-selected",b.dataset.v===v);
+  try{localStorage.setItem("vendor-view",v)}catch(e){}
+  if(push)try{history.replaceState(null,"",v==="b"?"#branches":"#vendors")}catch(e){}
+  drawChips();render()};
+const startView=()=>{if(location.hash==="#branches")return"b";if(location.hash==="#vendors")return"v";try{return localStorage.getItem("vendor-view")==="b"?"b":"v"}catch(e){return"v"}};
+document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setView(b.dataset.v,true)});
+cnt.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;reg=cat="全部";setView(b.dataset.to,true)});
+addEventListener("hashchange",()=>setView(startView()));
+const render=()=>{
+  if(view==="b"){renderB();return}
+  if(!loaded){cnt.textContent="載入中…";return}
+  const raw=q.value.trim();const hits=findV(raw).filter(r=>cat==="全部"||r.cats.includes(cat));
+  cnt.innerHTML=(raw||cat!=="全部"?`找到 ${hits.length} 筆`:`共 ${D.length} 筆廠商資料`)+(raw&&bLoaded?other(findB(raw).length,"b"):"");
   list.innerHTML=(hits.length?hits.map(r=>{const n=cardsOf(r).length;return `<article class="c">
     <div class="top"><span class="name">${hl(r.name,raw)}</span>${r.hand?'<span class="hand">手寫</span>':""}<span class="tbtns">${n?`<button type="button" class="cbtn" data-card="${esc(r.id)}">名片${n>1?" "+n:""}</button>`:""}${canSave?`<button type="button" class="ebtn" data-edit="${esc(r.id)}" aria-label="編輯 ${esc(r.name)}">編輯</button>`:""}</span></div>
     <div class="ids">${r.ids.map(i=>`<span class="id"><span class="code">${i.code?hl(i.code,raw):"無代號"}</span><span class="cat">${esc(i.cat)}</span></span>`).join("")}</div>
@@ -192,7 +259,15 @@ const vformHTML=r=>`<form class="ed" data-kind="vendor" data-id="${esc(r.id||"")
   <div class="row"><button type="submit" class="pri">儲存</button><button type="button" data-a="close">取消</button></div>
   ${r.id?`<div class="vdel">${mode==="vdel"?`<span class="warn">確定移除「${esc(r.name)}」？</span><button type="button" class="dang" data-a="vdel-yes">移除</button><button type="button" data-a="vdel-no">取消</button>`:`<button type="button" class="ghost-dang" data-a="vdel">移除這家廠商</button>`}</div>`:""}
 </form>`;
+const BF=[["name","店名（或聯絡人姓名）"],["code","門市代號"],["tel","電話"],["ab","簡撥"],["mgr","經理人"],["mob","手機"],["zip","郵遞區號"],["addr","地址"],["fax","傳真"],["sub","小區"],["grp","群組"],["hrs","營業時間（例如 1030-2100）"],["note","備註"]];
+const bformHTML=r=>`<form class="ed" data-kind="branch" data-id="${esc(r.id||"")}">
+  <label>區域<select name="reg">${REGS.slice(1).map(c=>`<option ${c===(r.reg||(reg==="全部"?"北市":reg))?"selected":""}>${c}</option>`).join("")}</select></label>
+  ${BF.map(([k,l])=>`<label>${l}<input name="${k}" value="${esc(r[k]||"")}" ${k==="name"?"required":["tel","mob","fax"].includes(k)?'inputmode="tel"':""}></label>`).join("")}
+  <div class="row"><button type="submit" class="pri">儲存</button><button type="button" data-a="close">取消</button></div>
+  ${r.id?`<div class="vdel">${mode==="bdel"?`<span class="warn">確定移除「${esc(r.name)}」？</span><button type="button" class="dang" data-a="bdel-yes">移除</button><button type="button" data-a="bdel-no">取消</button>`:`<button type="button" class="ghost-dang" data-a="bdel">移除這筆資料</button>`}</div>`:""}
+</form>`;
 const drawDlg=()=>{
+  if(dlgMode==="branch"){dtitle.textContent=openId?"編輯分公司":"新增分公司";dbody.innerHTML=bformHTML(B.find(r=>r.id===openId)||{});return}
   if(dlgMode==="vendor"){const r=openId?byId(openId):{};dtitle.textContent=openId?"編輯廠商":"新增廠商";dbody.innerHTML=vformHTML(r||{});return}
   const r=byId(openId);if(!r)return;const cs=cardsOf(r);dtitle.textContent=r.name;
   dbody.innerHTML=cs.map(c=>{
@@ -205,11 +280,15 @@ const openDlg=(kind,id)=>{dlgMode=kind;openId=id;mode=null;drawDlg();if(!dlg.ope
 list.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.card)openDlg("cards",b.dataset.card);
   else if(b.dataset.edit){openDlg("vendor",b.dataset.edit);dbody.querySelector("input")?.focus()}
+  else if(b.dataset.bedit)openDlg("branch",b.dataset.bedit);
+  else if(b.dataset.addb){openDlg("branch",null);dbody.querySelector("input")?.focus()}
   else if(b.dataset.addv){openDlg("vendor",null);dbody.querySelector("input")?.focus()}});
 document.getElementById("dclose").addEventListener("click",()=>dlg.close());
 dlg.addEventListener("click",e=>{if(e.target===dlg){dlg.close();return}
   const b=e.target.closest("button[data-a]");if(!b)return;const a=b.dataset.a;const id=b.closest("[data-id]")?.dataset.id;
   if(a==="close"){dlg.close();return}
+  if(a==="bdel"||a==="bdel-no"){mode=a==="bdel"?"bdel":null;drawDlg();return}
+  if(a==="bdel-yes"){const r=B.find(x=>x.id===openId),next=B.filter(x=>x.id!==openId);save("branches.json",next,`已移除「${r.name}」`,()=>{B=next;dlg.close()});return}
   if(a==="vdel"||a==="vdel-no"){mode=a==="vdel"?"vdel":null;drawDlg();return}
   if(a==="vdel-yes"){const r=byId(openId);save("vendors.json",D.filter(x=>x.id!==openId).map(clean),`已移除「${r.name}」`,()=>{D=D.filter(x=>x.id!==openId);dlg.close()});return}
   if(a==="cancel")mode=null;
@@ -219,6 +298,11 @@ dlg.addEventListener("click",e=>{if(e.target===dlg){dlg.close();return}
   drawDlg();dbody.querySelector("input")?.focus()});
 const splitTel=line=>{const m=line.match(/^([()\d\s#~+\-?]+?)(?:\s+(.*))?$/);return m?{n:m[1].trim().replace(/\s+/g,""),l:(m[2]||"").trim()}:{n:line,l:""}};
 dlg.addEventListener("submit",e=>{e.preventDefault();const f=e.target;const v=k=>(f.elements[k]?.value||"").trim();const lines=k=>v(k).split("\n").map(x=>x.trim()).filter(Boolean);
+  if(f.dataset.kind==="branch"){
+    const old=B.find(x=>x.id===f.dataset.id);const rec={...(old||{hand:false}),id:old?old.id:"b"+Date.now().toString(36),reg:v("reg")};for(const[k]of BF)rec[k]=v(k);
+    if(!rec.name){say("請填店名");return}
+    const next=old?B.map(x=>x.id===rec.id?rec:x):[...B,rec];
+    save("branches.json",next,old?"已儲存分公司資料":"已新增分公司",()=>{B=next;dlg.close()});return}
   if(f.dataset.kind==="vendor"){
     const name=v("name");if(!name){say("請填廠商名稱");return}
     const old=f.dataset.id?byId(f.dataset.id):null;const ct=v("cat");const codes=v("codes").split(/[,，、\s]+/).filter(Boolean);
@@ -246,9 +330,10 @@ const save=async(file,data,msg,apply)=>{if(busy)return;
   busy=false;dbody.classList.remove("busy");if(dlg.open)drawDlg();drawChips();render()};
 
 const getJ=u=>fetch(u,{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
-render();
+setView(startView());
+getJ("branches.json").then(b=>{if(!Array.isArray(b)){if(view==="b")cnt.textContent="資料載入失敗，請重新整理頁面";return}B=b;bLoaded=true;drawChips();render()});
 Promise.all([getJ("vendors.json"),getJ("cards.json")]).then(([v,c])=>{
-  if(!Array.isArray(v)){cnt.textContent="資料載入失敗，請重新整理頁面";return}
+  if(!Array.isArray(v)){if(view==="v")cnt.textContent="資料載入失敗，請重新整理頁面";return}
   D=v.map(prep);CARDS=Array.isArray(c)?c:[];loaded=true;drawChips();render()});
 (async()=>{try{art=await window.claude?.use?.("artifact")}catch(e){art=null}if(!art){canSave=false;render();if(dlg.open)drawDlg()}})();
 }
